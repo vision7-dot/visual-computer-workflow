@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>可视化任务面板</title>
+<style>
+:root{color-scheme:dark;--bg:#101619;--surface:#182126;--edge:#34454b;--text:#edf5f4;--muted:#aabebf;--accent:#9be8ca}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1320px;margin:auto;padding:clamp(18px,4vw,52px)}
+header,.bar,.caption,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,38px);margin:0;letter-spacing:.02em}
+h2{font-size:17px;margin:0 0 10px}
+p{margin:6px 0;overflow-wrap:anywhere}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 18px}
+button{font:inherit;border:1px solid var(--edge);border-radius:8px;background:#202d32;color:var(--text);padding:7px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);color:#102521;border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.badge{border:1px solid var(--edge);border-radius:20px;padding:3px 12px;font-weight:700}
+[data-status=completed]{color:var(--accent)}
+[data-status=waiting]{color:#ffda91}
+[data-status=failed],#error{color:#ffaba9}
+.grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(260px,1fr);gap:16px;align-items:start}
+article,.stage{background:var(--surface);border:1px solid var(--edge);border-radius:14px;padding:17px}
+article+article{margin-top:12px}
+.caption,.muted,summary{color:var(--muted)}
+.screen{margin-top:12px;background:#0d1316;border:1px solid var(--edge);min-height:300px;display:grid;place-items:center;border-radius:8px;overflow:hidden;text-align:center}
+.screen img,.screen video{width:100%;max-height:64vh;object-fit:contain}
+.controls{justify-content:flex-start;margin-top:12px}
+[hidden]{display:none!important}
+ul{margin:0;padding-left:1.3rem}
+li{overflow-wrap:anywhere}
+a{color:var(--accent)}
+details{margin-top:13px}
+textarea{display:block;width:100%;margin:6px 0;font:inherit}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.screen{min-height:210px}}
+</style>
+<main>
+<header><h1>可视化任务面板</h1><span class="badge" id="status" role="status">连接中</span></header>
+<nav id="boards" aria-label="任务板块"></nav>
+<div class="grid">
+<section class="stage" aria-label="操作画面">
+<div class="caption"><strong id="viewTitle"></strong><span id="frameInfo"></span></div>
+<div class="screen"><img id="frame" hidden alt="当前板块截图"><video id="live" autoplay muted controls playsinline hidden></video><p id="empty">等待画面</p></div>
+<button id="latestFrame" hidden>返回当前画面</button>
+<p id="frameTarget" class="muted"></p>
+<div class="controls"><button id="pause" disabled>暂停</button><button id="handoff" disabled>接管</button></div>
+<label id="stageControl" hidden><input id="stageMode" type="checkbox"> 按阶段继续</label>
+<p id="controlInfo" class="muted"></p>
+<p id="error" role="alert"></p>
+<details id="captureBox" hidden><summary>导入宿主截图</summary>
+<label for="capture">截图 Base64（PNG 或 JPEG）</label><textarea id="capture" rows="2"></textarea>
+<button id="publish">更新截图</button></details>
+</section>
+<aside aria-label="任务进度">
+<article><h2 id="title">等待任务</h2><p id="active" class="muted"></p><p id="step"></p></article>
+<article id="recoveryBox" hidden><h2>已保存恢复点</h2><p id="recovery"></p></article>
+<article id="phaseBox" hidden><h2>最近阶段</h2><ul id="phases"></ul></article>
+<article><h2>已验证</h2><ul id="confirmed"></ul></article>
+<article><h2>仍需处理</h2><ul id="pending"></ul></article>
+<article><h2>交付物</h2><ul id="results"></ul></article>
+<article id="fileBox" hidden><h2>相关文件</h2><ul id="files"></ul></article>
+</aside>
+</div>
+</main>
+<script src="panel.js" defer></script>
+</html>
