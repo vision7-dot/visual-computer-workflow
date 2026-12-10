@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+workflow-session/
+workflow-output/
+.env
+connection.json
+state.json

@@ -1,2 +1,41 @@
-# visual-computer-workflow
-Local dashboard for AI-assisted computer workflows with stage screenshots, pause and resume, and verified recovery.
+# Visual Computer Workflow
+
+一个供具备本地工具权限的 AI 使用的技能和任务面板。你可以看它正在操作哪个应用、回看各阶段截图、暂停工作，并在确认后继续。
+
+工作流在本机运行。面板可以跟踪浏览器、表格、文档与演示、文件管理、CAD 和通用桌面任务。
+
+```mermaid
+flowchart LR
+    A["AI 执行短批次"] --> B["核对结果并发布阶段截图"]
+    B --> C["本地面板显示进度"]
+    C --> D{"连续运行或按阶段继续"}
+    D -->|连续| A
+    D -->|按阶段| E["等待用户继续"]
+    E --> A
+```
+
+## 可以做什么
+
+- **查看过程**。宿主提供目标窗口截图时，面板显示带时间戳的画面。可点击已记录的阶段回看对应截图。
+- **暂停和继续**。当前短批次结束后，执行器确认暂停。短任务可启用「按阶段继续」，每个阶段按正常速度完成，再等你查看并继续。
+- **核对后恢复**。支持保存的执行器可记录工作副本和进度。重连后校验副本，再由应用确认实际工作状态，等待用户继续。
+- **跨 AI 接入**。面板协议独立于 AI 客户端。桌面操作、截图和交接使用宿主已有的能力。远程 AI 需要已有授权的本地连接才能操作本机应用。
+
+## 快速开始
+
+1. 在支持读取项目文件的 AI 中打开本仓库，或把整个目录放入该客户端的技能目录。先让 AI 读取 [SKILL.md](SKILL.md)。
+2. 准备 Node.js 20 或更新版。从仓库目录启动下面的本地面板，再在浏览器中打开终端打印的 URL。
+3. 让 AI 用同一个会话目录开始任务、在短批次前检查暂停状态，并在每个主要阶段发布核对后的截图。详细命令见 [面板接口](references/panel.md)。
+
+```text
+mkdir workflow-output
+node panel/task.mjs serve workflow-session workflow-output
+```
+
+可以对 AI 说「使用 visual-computer-workflow 画一张教室平面图，开启按阶段继续，每个阶段结束后更新实际 CAD 画面。」
+
+## 已验证的范围
+
+在 Windows 和 AutoCAD 2023 中验证过绘图分阶段停下、继续以及阶段截图自动更新。本机接口测试覆盖阶段截图回读、暂停与继续、服务重启和恢复副本校验。断线后完整的 AutoCAD 续画流程及其他 AI 客户端仍待逐一验证。
+
+更多说明见 [跨宿主接入](references/hosts.md) 和 [桌面 CAD 可见绘图](references/cad-live.md)。
