@@ -20,7 +20,7 @@ const capabilities = ['none', 'browser', 'desktop'];
 const flags = ['none', 'requested', 'manual'];
 const fresh = () => ({
   id: null, title: '', status: 'idle', board: 'browser', view: 'browser',
-  target: '', step: '', confirmed: [], pending: [], files: [], results: [],
+  target: '', step: '', confirmed: [], pending: [], files: [], results: [], resultsRevision: 0,
   frames: {}, phases: [], recovery: null, stageSupported: false, stageMode: false, stageStop: false, paused: false, pauseRequest: null, pauseAcknowledged: false, takeover: 'none', handoff: 'none', revision: 0
 });
 const own = (object, key) => Object.hasOwn(object, key);
@@ -306,6 +306,7 @@ if (command !== 'serve') {
         draft.takeover = body.takeover;
       }
       if (own(body, 'results')) {
+        draft.resultsRevision += 1;
         requireThat(Array.isArray(body.results) && body.results.length <= 100, 'Invalid results');
         draft.results = await Promise.all(body.results.map(async result => {
           requireThat(result && isText(result.label) && result.label.trim(), 'Result label required');
@@ -365,7 +366,7 @@ if (command !== 'serve') {
           }
         }
         if (/^result\/\d+$/.test(path)) {
-          requireThat(url.searchParams.get('task') === state.id && Number(url.searchParams.get('rev')) === state.revision, 'Result changed. Reopen the current link.');
+          requireThat(url.searchParams.get('task') === state.id && Number(url.searchParams.get('rev')) === state.resultsRevision, 'Result changed. Reopen the current link.');
           const result = state.results[Number(path.slice(7))];
           if (result?.path) {
             const file = await localFile(result.path);
@@ -403,3 +404,4 @@ if (command !== 'serve') {
   await writeFile(sessionFile, JSON.stringify({ url, token }));
   console.log(url);
 }
+

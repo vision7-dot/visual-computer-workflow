@@ -92,7 +92,7 @@ function render() {
   list('results', s.results, (result, index) => {
     const link = document.createElement('a');
     link.textContent = result.label;
-    link.href = result.url || ('result/' + index + '?task=' + encodeURIComponent(s.id) + '&rev=' + s.revision);
+    link.href = result.url || ('result/' + index + '?task=' + encodeURIComponent(s.id) + '&rev=' + s.resultsRevision);
     if (result.url) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
     return link;
   });
@@ -152,3 +152,4 @@ $('publish').onclick = async () => {
 $('live').addEventListener('error', () => {
   $('frameInfo').textContent = '宿主实时源不可播放';
 });
+
