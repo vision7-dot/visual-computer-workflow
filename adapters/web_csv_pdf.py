@@ -86,6 +86,7 @@ def write_pdf(path, report, fingerprint, host):
             ("差额（复算减预期）", report["difference"] or "无"),
             ("源文件 SHA-256", fingerprint),
         ]
+        fields.extend(report.get("extra_fields", []))
         if report["error"]:
             fields.append(("错误", report["error"]))
         y = 715
