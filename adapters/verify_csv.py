@@ -37,6 +37,57 @@ def write_report(directory, task, report):
     return path
 
 
+def audit_csv(source, column, expected, panel, task, update, confirm_header=True):
+    rows = 0
+    total = Decimal(0)
+    error = None
+    panel.checkpoint(task)
+    with source.open(encoding="utf-8-sig", newline="") as stream, localcontext() as context:
+        context.prec = 80
+        reader = csv.reader(stream, strict=True)
+        try:
+            header = next(reader, [])
+            if header.count(column) != 1:
+                raise ValueError("目标列必须在表头中恰好出现一次。")
+            index = header.index(column)
+            update(step=f"已定位「{column}」列，预期总额 {expected:f}",
+                   confirmed=["列名已确认"], pending=["复算数据行"])
+            if confirm_header:
+                panel.finish_stage(task)
+            update(phase="复算与比较", step="分批读取数据行")
+            next_progress = monotonic() + 0.3
+            for row in reader:
+                if not row:
+                    continue
+                if len(row) != len(header):
+                    raise ValueError(f"第 {reader.line_num} 行列数与表头不符。")
+                try:
+                    total += amount(row[index])
+                except ValueError as bad_number:
+                    raise ValueError(f"第 {reader.line_num} 行金额无效。{bad_number}") from bad_number
+                rows += 1
+                if rows % BATCH_SIZE == 0:
+                    panel.checkpoint(task)
+                    if monotonic() >= next_progress:
+                        update(step=f"已复算 {rows} 行")
+                        next_progress = monotonic() + 0.3
+            if not rows:
+                raise ValueError("CSV 没有数据行。")
+            difference = total - expected
+        except (csv.Error, UnicodeError, ValueError) as invalid:
+            error = str(invalid)
+    panel.checkpoint(task)
+    matched = error is None and difference == 0
+    return {
+        "status": "invalid" if error else ("match" if matched else "mismatch"),
+        "source": source.name, "column": column, "rows_verified": rows,
+        "expected": format(expected, "f"),
+        "computed": None if error else format(total, "f"),
+        "difference": None if error else format(difference, "f"),
+        "error": error,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("session", type=Path)
@@ -65,57 +116,13 @@ def main():
     def update(**fields):
         panel.post("update", dict(task=task, **fields))
 
-    rows = 0
-    total = Decimal(0)
-    error = None
     try:
-        panel.checkpoint(task)
-        with source.open(encoding="utf-8-sig", newline="") as stream, localcontext() as context:
-            context.prec = 80
-            reader = csv.reader(stream, strict=True)
-            try:
-                header = next(reader, [])
-                if header.count(args.column) != 1:
-                    raise ValueError("目标列必须在表头中恰好出现一次。")
-                index = header.index(args.column)
-                update(step=f"已定位「{args.column}」列，预期总额 {expected:f}",
-                       confirmed=["列名已确认"], pending=["复算数据行"])
-                panel.finish_stage(task)
-                update(phase="复算与比较", step="分批读取数据行")
-                next_progress = monotonic() + 0.3
-                for row in reader:
-                    if not row:
-                        continue
-                    if len(row) != len(header):
-                        raise ValueError(f"第 {reader.line_num} 行列数与表头不符。")
-                    try:
-                        total += amount(row[index])
-                    except ValueError as bad_number:
-                        raise ValueError(f"第 {reader.line_num} 行金额无效。{bad_number}") from bad_number
-                    rows += 1
-                    if rows % BATCH_SIZE == 0:
-                        panel.checkpoint(task)
-                        if monotonic() >= next_progress:
-                            update(step=f"已复算 {rows} 行")
-                            next_progress = monotonic() + 0.3
-                if not rows:
-                    raise ValueError("CSV 没有数据行。")
-                difference = total - expected
-            except (csv.Error, UnicodeError, ValueError) as invalid:
-                error = str(invalid)
-        panel.checkpoint(task)
-        matched = error is None and difference == 0
-        report = {
-            "status": "invalid" if error else ("match" if matched else "mismatch"),
-            "source": source.name, "column": args.column, "rows_verified": rows,
-            "expected": format(expected, "f"),
-            "computed": None if error else format(total, "f"),
-            "difference": None if error else format(difference, "f"),
-            "error": error,
-        }
+        report = audit_csv(source, args.column, expected, panel, task, update)
+        matched = report["status"] == "match"
+        error = report["error"]
         update(phase="输出核验报告", step="写入核验结果")
         path = write_report(output, task, report)
-        summary = error or f"复算 {rows} 行，总额 {total:f}，差额 {difference:f}"
+        summary = error or f"复算 {report['rows_verified']} 行，总额 {report['computed']}，差额 {report['difference']}"
         update(status="completed" if matched else "failed", step=summary,
                confirmed=[summary] if error is None else [], pending=[] if matched else ["请检查核验报告"],
                results=[{"label": "下载 CSV 汇总核验报告", "path": str(path)}])
