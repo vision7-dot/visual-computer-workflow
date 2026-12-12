@@ -40,3 +40,26 @@ PDF 记录来源主机、列名、已核验行数、预期总额、复算总额�
 这次实测用宿主的 Edge 操作能力完成点击，用任务脚本处理 ZIP 和分号分隔 CSV，并复用面板的阶段控制与 PDF 导出函数。上方 `--url` 命令适用于可直接访问的 CSV 下载地址。
 
 ![本次实测 PDF 摘图，显示样本数 1599、差额 0 和质量评分合计 9012](../images/edge-uci-audit.png)
+
+## 接收 Edge 已下载的 CSV 或 ZIP
+
+用 Edge 点击网页上的下载按钮。宿主确认下载完成后，把下载文件路径和来源网页交给适配器。它直接读取本机文件。输出目录需要预先创建，面板和适配器共用会话和输出目录。
+
+```sh
+python -m pip install reportlab pypdf
+node panel/task.mjs serve ./session ./audit-output
+```
+
+在另一个终端运行。以下命令使用 [UCI Wine Quality](https://archive.ics.uci.edu/dataset/186/wine+quality) 网页下载的 ZIP，以数据说明里的红葡萄酒样本数为预期。将 ZIP 路径替换为本机实际下载路径。
+
+```sh
+python adapters/browser_download_audit.py ./session "./wine+quality.zip" ./audit-output --source-url "https://archive.ics.uci.edu/dataset/186/wine+quality" --expected-count 1599 --sum-column quality --expected-source "UCI winequality.names"
+```
+
+1. 查看面板的「确认文件与核验口径」。对于 UCI 下载包，选择 `winequality-red.csv`。面板显示分隔符、表头、预期样本数和来源，并提供候选 CSV 的预览链接。
+2. 点一次「继续下一阶段」。面板记录选定文件，沿用同一任务切换到表格复算，再切换到文档导出并回读 PDF。
+3. 从交付物打开选定的 CSV 和报告。UCI 红葡萄酒实测为 1,599 条，样本差额为 0，`quality` 评分合计为 9,012。评分合计仅为复算值。
+
+直接下载的 CSV 使用相同入口。适配器接受 UTF-8 CSV（含 BOM），支持逗号、分号和制表符。自动识别出现歧义时用 `--delimiter` 指定。CSV 或 ZIP 最大 50 MiB，ZIP 内最多 20 个 CSV，解压后 CSV 合计最多 50 MiB。
+
+`--expected-count` 可核验样本数，`--sum-column` 指定数值列。提供 `--expected-sum` 时也核验数值合计。候选文件共用本次任务配置的口径，至少一个核验项须提供独立预期，由 `--expected-source` 注明来源。若不同文件对应不同预期，使用所选文件的口径启动任务。
