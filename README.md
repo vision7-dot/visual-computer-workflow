@@ -14,7 +14,7 @@
 
 **CSV 汇总核验适配器**可在面板中确认列名、按阶段暂停和继续、精确复算十进制金额，并下载一致、差异或无效输入报告。[CSV 示例与命令](references/csv-audit.md)
 
-**网页 CSV → PDF 核验**串起下载、面板确认、金额复算和 PDF 导出。阶段切换沿用同一任务，面板可打开源 CSV 和最终报告。[运行合成示例](references/web-csv-pdf.md) · [查看 Edge 公开数据实测](references/web-csv-pdf.md#实测edge-下载-uci-数据确认后导出-pdf)
+**网页 CSV → PDF 核验**串起下载、面板确认、金额复算和 PDF 导出。也可直接接收 Edge 等宿主浏览器已下载的 CSV 或 ZIP，在面板一次确认文件及核验口径后，自动复算并导出 PDF。[运行合成示例](references/web-csv-pdf.md) · [查看 Edge 公开数据实测](references/web-csv-pdf.md#实测edge-下载-uci-数据确认后导出-pdf)
 
 ## 面板示例
 
