@@ -21,7 +21,7 @@ const flags = ['none', 'requested', 'manual'];
 const fresh = () => ({
   id: null, title: '', status: 'idle', board: 'browser', view: 'browser',
   target: '', step: '', confirmed: [], pending: [], files: [], results: [], resultsRevision: 0,
-  frames: {}, phases: [], recovery: null, stageSupported: false, stageMode: false, stageStop: false, paused: false, pauseRequest: null, pauseAcknowledged: false, takeover: 'none', handoff: 'none', revision: 0
+  review: null, frames: {}, phases: [], recovery: null, stageSupported: false, stageMode: false, stageStop: false, paused: false, pauseRequest: null, pauseAcknowledged: false, takeover: 'none', handoff: 'none', revision: 0
 });
 const own = (object, key) => Object.hasOwn(object, key);
 function requireThat(ok, message) {
@@ -221,6 +221,11 @@ if (command !== 'serve') {
       }
       if (event === 'pause' || event === 'resume') {
         requireThat(draft.status === 'running' && draft.takeover === 'none', 'Pause unavailable');
+        if (event === 'resume' && draft.paused && draft.review?.selected === null) {
+          requireThat(Number.isInteger(body.selection) && body.selection >= 0 &&
+            body.selection < draft.review.options.length, 'Select a file for review');
+          draft.review.selected = body.selection;
+        }
         if (draft.paused !== (event === 'pause')) {
           draft.paused = event === 'pause';
           draft.pauseRequest = draft.paused ? randomUUID() : null;
@@ -285,6 +290,17 @@ if (command !== 'serve') {
       }
       for (const key of ['confirmed', 'pending', 'files']) {
         if (own(body, key)) { requireThat(textList(body[key]), 'Invalid ' + key); draft[key] = body[key]; }
+      }
+      if (own(body, 'review')) {
+        const options = body.review?.options;
+        requireThat(event === 'update' && draft.stageSupported && draft.status === 'running' &&
+          !draft.review && Array.isArray(options) && options.length > 0 && options.length <= 20 &&
+          options.every(option => option && isText(option.label) && textList(option.details)), 'Invalid review');
+        draft.review = { options: options.map(({ label, details }) => ({ label, details })), selected: null };
+        draft.paused = true;
+        draft.stageStop = true;
+        draft.pauseRequest = randomUUID();
+        draft.pauseAcknowledged = true;
       }
       if (own(body, 'phase')) {
         requireThat(isText(body.phase) && body.phase.trim(), 'Invalid phase');

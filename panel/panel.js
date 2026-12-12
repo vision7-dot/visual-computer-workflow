@@ -6,6 +6,7 @@ let connected = false;
 let failedLive;
 let pauseSending = false;
 let reviewedPhase;
+let reviewTask;
 const buttons = {};
 for (const [key, label] of Object.entries(labels)) {
   const button = document.createElement('button');
@@ -62,6 +63,17 @@ function render() {
     : (liveFailed ? '宿主实时源不可播放' : '画面不可用');
   if (stale) $('frameInfo').textContent += ' · 当前阶段尚未更新';
   $('frameTarget').textContent = frame ? '画面来源 · ' + frame.target : '';
+  const review = s.review;
+  $('reviewBox').hidden = !review;
+  if (review && reviewTask !== s.id) {
+    reviewTask = s.id;
+    $('reviewFile').replaceChildren(...review.options.map(({ label }, index) => new Option(label, index)));
+  }
+  if (review) {
+    if (review.selected !== null) $('reviewFile').selectedIndex = review.selected;
+    $('reviewFile').disabled = !connected || !running || pauseSending || review.selected !== null;
+    list('reviewDetails', review.options[$('reviewFile').selectedIndex]?.details || []);
+  }
   $('pause').disabled = !connected || !running || pauseSending || s.takeover !== 'none';
   $('pause').textContent = s.stageStop ? '继续下一阶段' : s.paused ? '继续' : '暂停';
   $('stageControl').hidden = !s.stageSupported;
@@ -71,7 +83,7 @@ function render() {
   const handoffText = s.takeover === 'manual' ? '按宿主提示操作并交回控制权。'
     : s.takeover === 'requested' ? '已请求接管，等待 AI 在检查点调用宿主。'
     : s.handoff !== 'none' && running ? '接管通过当前应用的宿主交接。' : '当前步骤的宿主接管不可用。';
-  $('controlInfo').textContent = (s.stageMode ? '每阶段完成后停下，等你继续。' : '暂停在下一操作检查点生效。') + handoffText;
+  $('controlInfo').textContent = (review?.selected === null ? '确认文件后继续。' : s.stageMode ? '每阶段完成后停下，等你继续。' : '暂停在下一操作检查点生效。') + handoffText;
   $('captureBox').hidden = !s.id || s.view !== s.board || !s.target;
   $('recoveryBox').hidden = !s.recovery;
   $('recovery').textContent = s.recovery ? s.recovery.cursor + ' · ' + new Date(s.recovery.at).toLocaleString('zh-CN') : '';
@@ -128,12 +140,14 @@ async function send(event, data = {}) {
   }
 }
 $('latestFrame').onclick = () => { reviewedPhase = undefined; render(); };
+$('reviewFile').onchange = render;
 $('pause').onclick = async () => {
   const command = state.paused ? 'resume' : 'pause';
   pauseSending = true;
   render();
   try {
-    await send(command);
+    const selection = state.review?.selected === null ? $('reviewFile').selectedIndex : undefined;
+    await send(command, { selection });
   } finally {
     pauseSending = false;
     render();
