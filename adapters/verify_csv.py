@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import sys
+from time import monotonic
 from tempfile import NamedTemporaryFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "panel"))
@@ -81,6 +82,7 @@ def main():
                        confirmed=["列名已确认"], pending=["复算数据行"])
                 panel.finish_stage(task)
                 update(phase="复算与比较", step="分批读取数据行")
+                next_progress = monotonic() + 0.3
                 for row in reader:
                     if not row:
                         continue
@@ -92,8 +94,10 @@ def main():
                         raise ValueError(f"第 {reader.line_num} 行金额无效。{bad_number}") from bad_number
                     rows += 1
                     if rows % BATCH_SIZE == 0:
-                        update(step=f"已复算 {rows} 行")
                         panel.checkpoint(task)
+                        if monotonic() >= next_progress:
+                            update(step=f"已复算 {rows} 行")
+                            next_progress = monotonic() + 0.3
                 if not rows:
                     raise ValueError("CSV 没有数据行。")
                 difference = total - expected
